@@ -186,6 +186,9 @@ app.post('/api/booking', bookingLimiter, async (req, res) => {
 
 // ── Покупка гайда ──
 const shopLimiter = rateLimit({ windowMs: 10 * 60 * 1000, max: 30, standardHeaders: true, legacyHeaders: false });
+// Отдельные счётчики: опрос статуса оплаты (каждые 3 с, пока открыто окно Gumroad) не должен блокировать кнопку «Купить»
+const checkoutLimiter = rateLimit({ windowMs: 10 * 60 * 1000, max: 30, standardHeaders: true, legacyHeaders: false });
+const accessLimiter = rateLimit({ windowMs: 10 * 60 * 1000, max: 600, standardHeaders: true, legacyHeaders: false });
 
 // Какие способы покупки доступны (для кнопок на сайте)
 app.get('/api/shop/config', (req, res) => {
@@ -196,7 +199,7 @@ app.get('/api/shop/config', (req, res) => {
   res.json({ provider: lemon.enabled ? 'lemonsqueezy' : stripe ? 'stripe' : null, products: { pdf: on, web: on } });
 });
 
-app.post('/api/checkout', shopLimiter, async (req, res) => {
+app.post('/api/checkout', checkoutLimiter, async (req, res) => {
   if (gr.enabled) {
     const r = gumroad.checkoutUrl({ cfg: gr, product: req.body?.product });
     if (r.ok) return res.json({ ok: true, url: r.url, ref: r.ref, provider: 'gumroad' });
@@ -228,7 +231,7 @@ app.post('/api/checkout', shopLimiter, async (req, res) => {
 });
 
 // Страница доступа: по session_id (сразу после оплаты) или token (ссылка из письма)
-app.get('/api/guide/access', shopLimiter, async (req, res) => {
+app.get('/api/guide/access', accessLimiter, async (req, res) => {
   const { session_id, token, ref } = req.query;
   const result = token
     ? accessByToken(String(token), shopDeps)

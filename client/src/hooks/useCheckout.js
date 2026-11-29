@@ -28,14 +28,17 @@ function loadGumroad() {
 }
 
 // Пока открыто окно Gumroad, ждём подтверждения оплаты (Ping) и ведём на страницу гайда
+// Новое нажатие «Купить» останавливает прошлый опрос — в каждый момент опрашиваем только последнюю покупку
+let pollTimer;
 function waitForGumroad(ref) {
+  clearTimeout(pollTimer);
   const until = Date.now() + 20 * 60 * 1000;
   const tick = async () => {
     const res = await getGuideAccess({ ref });
     if (res.ok) return window.location.assign(`/guide/access?ref=${encodeURIComponent(ref)}`);
-    if (Date.now() < until) setTimeout(tick, 3000);
+    if (Date.now() < until) pollTimer = setTimeout(tick, 3000);
   };
-  setTimeout(tick, 5000);
+  pollTimer = setTimeout(tick, 5000);
 }
 
 async function openGumroad(url, ref) {
