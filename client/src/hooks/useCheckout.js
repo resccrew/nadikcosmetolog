@@ -84,9 +84,9 @@ export function useCheckout(ref) {
       busy = false;
       buttons.forEach((b) => (b.disabled = false));
       // Оплата на сайте не настроена — отправляем на Gumroad, чтобы покупка не терялась
-      const gumroad = root.querySelector('.guide-alt');
-      if (res.status === 503 && gumroad) {
-        window.location.href = gumroad.href;
+      const fallback = root.querySelector('[data-fallback]');
+      if (res.status === 503 && fallback) {
+        window.location.href = fallback.dataset.fallback;
         return;
       }
       if (errEl) errEl.hidden = false;
